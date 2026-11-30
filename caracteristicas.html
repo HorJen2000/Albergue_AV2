@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="css/estilo.css">
     <script src="js/comum.js"></script>
     <script>
-        // READ
         function listarCaracteristicas() {
             let xmlhttp = new XMLHttpRequest();
 
@@ -67,10 +66,9 @@
             xmlhttp.send(new FormData(formulario));
         }
 
-        // UPDATE (pede o nome novo numa janelinha)
         function alterarCaracteristica(id, nomeAtual) {
             let nome = prompt("Novo nome da característica:", nomeAtual);
-            if (nome === null) return;   // clicou em Cancelar
+            if (nome === null) return;
 
             let dados = new FormData();
             dados.append("id", id);
@@ -87,7 +85,6 @@
             xmlhttp.send(dados);
         }
 
-        // DELETE
         function excluirCaracteristica(id, nome, qtdCamas) {
             let aviso = qtdCamas > 0 ? "\nEla será retirada de " + qtdCamas + " cama(s)." : "";
             if (!confirm("Excluir a característica \"" + nome + "\"?" + aviso)) return;
@@ -103,7 +100,7 @@
                 }
             };
             xmlhttp.open("POST", "api/ExcluirCaracteristica.php");
-            xmlhttp.send(dados);
+            xmlhttp.send(open);
         }
 
         window.onload = listarCaracteristicas;
