@@ -1,1 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Albergue do Sr. Almeida</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // Avaliações públicas (só as visíveis) na página inicial
+        function carregarAvaliacoes() {
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    let div = document.getElementById("avaliacoes");
+                    div.innerHTML = "";
+                    for (let a of resposta.avaliacoes || []) {
+                        let p = document.createElement("p");
+                        p.textContent = "★".repeat(a.nota) + "☆".repeat(5 - a.nota) + "  \"" + a.comentario + "\" - " + a.cliente;
+                        div.appendChild(p);
+                    }
+                }
+            };
+            xmlhttp.open("GET", "api/ListarAvaliacoes.php?publico=1");
+            xmlhttp.send();
+        }
+        window.onload = carregarAvaliacoes;
+    </script>
+</head>
+<body>
+    <h1>Albergue do Sr. Almeida</h1>
 
+    <!-- O enunciado pede que "Ver vagas" seja a primeira opção -->
+    <div class="menu destaque">
+        <a href="verVagas.html">Ver vagas</a>
+    </div>
+
+    <h2>Painel administrativo</h2>
+    <div class="menu">
+        <a href="listarQuartos.html">Quartos</a>
+        <a href="listarCamas.html">Camas</a>
+        <a href="caracteristicas.html">Características das camas</a>
+        <a href="listarClientes.html">Clientes</a>
+        <a href="listarReservas.html">Reservas</a>
+        <a href="moderarAvaliacoes.html">Avaliações</a>
+        <a href="relatorio.html">Relatório mensal</a>
+    </div>
+
+    <h2>Clientes</h2>
+    <div class="menu">
+        <a href="incluirCliente.html">Criar conta</a>
+        <a href="incluirReserva.html">Fazer reserva</a>
+        <a href="incluirAvaliacao.html">Deixar avaliação</a>
+    </div>
+
+    <h2>O que dizem nossos hóspedes</h2>
+    <div id="avaliacoes"></div>
+</body>
+</html>
