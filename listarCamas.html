@@ -7,7 +7,6 @@
     <link rel="stylesheet" href="css/estilo.css">
     <script src="js/comum.js"></script>
     <script>
-        // Preenche o filtro de quartos (opção "Todos" + cada quarto)
         function carregarFiltroQuartos() {
             let xmlhttp = new XMLHttpRequest();
 
@@ -27,8 +26,6 @@
             xmlhttp.open("GET", "api/ListarQuartos.php");
             xmlhttp.send();
         }
-
-        // READ - monta a tabela
         function listarCamas() {
             let quartoId = document.getElementById("filtroQuarto").value;
 
@@ -51,7 +48,6 @@
                             tr.appendChild(td);
                         }
 
-                        // Características: uma "etiqueta" para cada uma (c.caracteristicas é um array)
                         let tdCarac = document.createElement("td");
                         if (c.caracteristicas.length == 0) tdCarac.textContent = "-";
                         for (let nome of c.caracteristicas) {
@@ -82,7 +78,6 @@
             xmlhttp.send();
         }
 
-        // DELETE
         function excluirCama(id, numero, quarto) {
             if (!confirm("Excluir a cama " + numero + " do " + quarto + "?")) return;
 
@@ -94,7 +89,7 @@
             xmlhttp.onreadystatechange = function () {
                 if (this.readyState == 4 && this.status == 200) {
                     mostrarMensagem(lerJSON(this.responseText));
-                    listarCamas();   // atualiza a tabela
+                    listarCamas();
                 }
             };
 
