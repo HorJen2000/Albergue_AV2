@@ -1,1 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Criar conta</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // Troca o texto de ajuda conforme o tipo de documento
+        function trocarTipoDocumento() {
+            let tipo = document.getElementById("tipo_documento").value;
+            document.getElementById("documento").placeholder = tipo == "CPF" ? "000.000.000-00" : "Ex.: X1234567";
+        }
 
+        function incluirCliente(evento) {
+            evento.preventDefault();
+
+            let formulario = document.getElementById("frmCliente");
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4) {
+                    if (this.status == 200) {
+                        let resposta = lerJSON(this.responseText);
+                        mostrarMensagem(resposta);
+                        if (resposta.sucesso) formulario.reset();
+                    } else {
+                        mostrarMensagem({ sucesso: false, mensagem: "Requisição falhou: " + this.status });
+                    }
+                }
+            };
+
+            xmlhttp.open("POST", "api/IncluirCliente.php");
+            xmlhttp.send(new FormData(formulario));
+        }
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarClientes.html">Clientes</a></nav>
+
+    <h1>Criar conta</h1>
+
+    <form id="frmCliente" onsubmit="incluirCliente(event)">
+        <label>Nome completo:</label>
+        <input type="text" name="nome" required>
+
+        <label>E-mail:</label>
+        <input type="email" name="email" required>
+
+        <label>Documento:</label>
+        <select name="tipo_documento" id="tipo_documento" onchange="trocarTipoDocumento()">
+            <option value="CPF">CPF (brasileiros)</option>
+            <option value="PASSAPORTE">Passaporte (estrangeiros)</option>
+        </select>
+        <input type="text" name="documento" id="documento" placeholder="000.000.000-00" required>
+
+        <label>Senha (mínimo 6 caracteres):</label>
+        <input type="password" name="senha" minlength="6" required>
+
+        <h3>Preferências de hospedagem</h3>
+
+        <label>Posição da cama:</label>
+        <select name="pref_cama">
+            <option value="Indiferente">Indiferente</option>
+            <option value="Inferior">Beliche de baixo</option>
+            <option value="Superior">Beliche de cima</option>
+        </select>
+
+        <label>Incidência solar:</label>
+        <select name="pref_sol">
+            <option value="Indiferente">Indiferente</option>
+            <option value="Manhã">Sol da manhã</option>
+            <option value="Tarde">Sol da tarde</option>
+            <option value="Sombra">Sombra</option>
+        </select>
+
+        <br><br>
+        <input type="submit" value="Criar conta">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>
