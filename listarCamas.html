@@ -1,1 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Camas</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // Preenche o filtro de quartos (opção "Todos" + cada quarto)
+        function carregarFiltroQuartos() {
+            let xmlhttp = new XMLHttpRequest();
 
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    let select = document.getElementById("filtroQuarto");
+                    for (let q of resposta.quartos || []) {
+                        let op = document.createElement("option");
+                        op.value = q.id;
+                        op.textContent = q.nome + " (" + q.capacidade + " camas)";
+                        select.appendChild(op);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarQuartos.php");
+            xmlhttp.send();
+        }
+
+        // READ - monta a tabela
+        function listarCamas() {
+            let quartoId = document.getElementById("filtroQuarto").value;
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let c of resposta.camas) {
+                        let tr = document.createElement("tr");
+
+                        for (let valor of [c.quarto, c.numero, c.posicao, c.situacao]) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        // Características: uma "etiqueta" para cada uma (c.caracteristicas é um array)
+                        let tdCarac = document.createElement("td");
+                        if (c.caracteristicas.length == 0) tdCarac.textContent = "-";
+                        for (let nome of c.caracteristicas) {
+                            let span = document.createElement("span");
+                            span.className = "etiqueta";
+                            span.textContent = nome;
+                            tdCarac.appendChild(span);
+                        }
+                        tr.appendChild(tdCarac);
+
+                        let td = document.createElement("td");
+                        td.innerHTML = '<a href="alterarCama.html?id=' + c.id + '">Alterar</a> ';
+
+                        let botao = document.createElement("button");
+                        botao.textContent = "Excluir";
+                        botao.onclick = function () { excluirCama(c.id, c.numero, c.quarto); };
+                        td.appendChild(botao);
+
+                        tr.appendChild(td);
+                        corpo.appendChild(tr);
+                    }
+
+                    document.getElementById("total").textContent = resposta.camas.length + " cama(s)";
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarCamas.php?quarto_id=" + encodeURIComponent(quartoId));
+            xmlhttp.send();
+        }
+
+        // DELETE
+        function excluirCama(id, numero, quarto) {
+            if (!confirm("Excluir a cama " + numero + " do " + quarto + "?")) return;
+
+            let dados = new FormData();
+            dados.append("id", id);
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarCamas();   // atualiza a tabela
+                }
+            };
+
+            xmlhttp.open("POST", "api/ExcluirCama.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = function () {
+            carregarFiltroQuartos();
+            listarCamas();
+        };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="incluirCama.html">Cadastrar cama</a> | <a href="caracteristicas.html">Características</a></nav>
+
+    <h1>Camas</h1>
+
+    Quarto:
+    <select id="filtroQuarto" onchange="listarCamas()" style="width: 220px;">
+        <option value="">Todos</option>
+    </select>
+    <span id="total"></span>
+
+    <p id="msg"></p>
+
+    <table>
+        <thead>
+            <tr><th>Quarto</th><th>Número</th><th>Posição</th><th>Situação</th><th>Características</th><th>Ações</th></tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>
