@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar Cama</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script src="js/selects.js"></script>
+    <script>
+        function incluirCama(evento) {
+            evento.preventDefault();
+
+            let formulario = document.getElementById("frmCama");
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4) {
+                    if (this.status == 200) {
+                        let resposta = lerJSON(this.responseText);
+                        mostrarMensagem(resposta);
+                        if (resposta.sucesso) {
+                            // Mantém o quarto escolhido, sugere o próximo número e desmarca as caixinhas
+                            let numero = document.getElementById("numero");
+                            numero.value = Number(numero.value) + 1;
+                            for (let caixa of document.querySelectorAll('input[name="caracteristicas[]"]')) {
+                                caixa.checked = false;
+                            }
+                        }
+                    } else {
+                        mostrarMensagem({ sucesso: false, mensagem: "Requisição falhou: " + this.status });
+                    }
+                }
+            };
+
+            xmlhttp.open("POST", "api/IncluirCama.php");
+            xmlhttp.send(new FormData(formulario));
+        }
+
+        // Carrega o <select> de quartos e as caixinhas de características (js/selects.js)
+        window.onload = function () {
+            carregarSelects(["quarto"]);
+            carregarCaracteristicas([]);
+        };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarCamas.html">Camas</a></nav>
+
+    <h1>Cadastrar Cama</h1>
+
+    <form id="frmCama" onsubmit="incluirCama(event)">
+        <label>Quarto:</label>
+        <select name="quarto_id" id="quarto_id" required></select>
+
+        <label>Número da cama:</label>
+        <input type="number" name="numero" id="numero" min="1" step="1" value="1" required>
+
+        <label>Posição:</label>
+        <select name="posicao" required>
+            <option value="Inferior">Beliche - inferior</option>
+            <option value="Superior">Beliche - superior</option>
+            <option value="Solteiro">Cama de solteiro</option>
+        </select>
+
+        <label>Situação:</label>
+        <select name="situacao">
+            <option value="Disponível">Disponível</option>
+            <option value="Manutenção">Em manutenção</option>
+        </select>
+
+        <label>Características (marque quantas quiser):</label>
+        <div id="listaCaracteristicas"></div>
+        <small><a href="caracteristicas.html">Gerenciar características</a></small>
+
+        <br><br>
+        <input type="submit" value="Cadastrar Cama">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>
