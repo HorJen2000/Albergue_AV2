@@ -1,1 +1,131 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Características das camas</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // READ
+        function listarCaracteristicas() {
+            let xmlhttp = new XMLHttpRequest();
 
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let c of resposta.caracteristicas) {
+                        let tr = document.createElement("tr");
+
+                        for (let valor of [c.nome, c.qtd_camas + " cama(s)"]) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        let td = document.createElement("td");
+
+                        let btnRenomear = document.createElement("button");
+                        btnRenomear.textContent = "Renomear";
+                        btnRenomear.onclick = function () { alterarCaracteristica(c.id, c.nome); };
+                        td.appendChild(btnRenomear);
+
+                        let btnExcluir = document.createElement("button");
+                        btnExcluir.textContent = "Excluir";
+                        btnExcluir.onclick = function () { excluirCaracteristica(c.id, c.nome, c.qtd_camas); };
+                        td.appendChild(btnExcluir);
+
+                        tr.appendChild(td);
+                        corpo.appendChild(tr);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarCaracteristicas.php");
+            xmlhttp.send();
+        }
+
+        // CREATE
+        function incluirCaracteristica(evento) {
+            evento.preventDefault();
+            let formulario = document.getElementById("frmCaracteristica");
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    mostrarMensagem(resposta);
+                    if (resposta.sucesso) { formulario.reset(); listarCaracteristicas(); }
+                }
+            };
+            xmlhttp.open("POST", "api/IncluirCaracteristica.php");
+            xmlhttp.send(new FormData(formulario));
+        }
+
+        // UPDATE (pede o nome novo numa janelinha)
+        function alterarCaracteristica(id, nomeAtual) {
+            let nome = prompt("Novo nome da característica:", nomeAtual);
+            if (nome === null) return;   // clicou em Cancelar
+
+            let dados = new FormData();
+            dados.append("id", id);
+            dados.append("nome", nome);
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarCaracteristicas();
+                }
+            };
+            xmlhttp.open("POST", "api/AlterarCaracteristica.php");
+            xmlhttp.send(dados);
+        }
+
+        // DELETE
+        function excluirCaracteristica(id, nome, qtdCamas) {
+            let aviso = qtdCamas > 0 ? "\nEla será retirada de " + qtdCamas + " cama(s)." : "";
+            if (!confirm("Excluir a característica \"" + nome + "\"?" + aviso)) return;
+
+            let dados = new FormData();
+            dados.append("id", id);
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarCaracteristicas();
+                }
+            };
+            xmlhttp.open("POST", "api/ExcluirCaracteristica.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = listarCaracteristicas;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarCamas.html">Camas</a></nav>
+
+    <h1>Características das camas</h1>
+
+    <form id="frmCaracteristica" onsubmit="incluirCaracteristica(event)">
+        <label>Nova característica:</label>
+        <input type="text" name="nome" maxlength="50" placeholder="Ex.: Perto da janela" required>
+        <br><br>
+        <input type="submit" value="Adicionar">
+    </form>
+
+    <p id="msg"></p>
+
+    <table>
+        <thead><tr><th>Característica</th><th>Usada em</th><th>Ações</th></tr></thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>
