@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/estilo.css">
     <script src="js/comum.js"></script>
     <script>
+        // Avaliações públicas (só as visíveis) na página inicial
         function carregarAvaliacoes() {
             let xmlhttp = new XMLHttpRequest();
             xmlhttp.onreadystatechange = function () {
@@ -29,7 +30,8 @@
 </head>
 <body>
     <h1>Albergue do Sr. Almeida</h1>
-    
+
+    <!-- O enunciado pede que "Ver vagas" seja a primeira opção -->
     <div class="menu destaque">
         <a href="verVagas.html">Ver vagas</a>
     </div>

@@ -21,6 +21,7 @@
                         let resposta = lerJSON(this.responseText);
                         mostrarMensagem(resposta);
                         if (resposta.sucesso) {
+                            // Mantém o quarto escolhido, sugere o próximo número e desmarca as caixinhas
                             let numero = document.getElementById("numero");
                             numero.value = Number(numero.value) + 1;
                             for (let caixa of document.querySelectorAll('input[name="caracteristicas[]"]')) {
@@ -37,6 +38,7 @@
             xmlhttp.send(new FormData(formulario));
         }
 
+        // Carrega o <select> de quartos e as caixinhas de características (js/selects.js)
         window.onload = function () {
             carregarSelects(["quarto"]);
             carregarCaracteristicas([]);

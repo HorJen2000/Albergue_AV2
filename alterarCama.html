@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alterar Cama</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script src="js/selects.js"></script>
+    <script>
+        // 1º: busca a cama pelo id da URL (alterarCama.html?id=3) e preenche o formulário
+        function carregarCama() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let c = resposta.cama;
+                    document.getElementById("id").value        = c.id;
+                    document.getElementById("quarto_id").value = c.quarto_id;
+                    document.getElementById("numero").value    = c.numero;
+                    document.getElementById("posicao").value   = c.posicao;
+                    document.getElementById("situacao").value  = c.situacao;
+
+                    // Cria as caixinhas já marcando as características que a cama tem (ex.: [1, 4])
+                    carregarCaracteristicas(c.caracteristicas);
+                }
+            };
+
+            xmlhttp.open("GET", "api/BuscarCama.php?id=" + encodeURIComponent(parametroURL("id")));
+            xmlhttp.send();
+        }
+
+        // 2º: envia o formulário (com o id escondido) para o PHP
+        function alterarCama(evento) {
+            evento.preventDefault();
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                }
+            };
+
+            xmlhttp.open("POST", "api/AlterarCama.php");
+            xmlhttp.send(new FormData(document.getElementById("frmCama")));
+        }
+
+        // Primeiro carrega os quartos no <select>; DEPOIS a cama (para conseguir marcar o quarto dela)
+        window.onload = function () { carregarSelects(["quarto"], carregarCama); };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarCamas.html">Camas</a></nav>
+
+    <h1>Alterar Cama</h1>
+
+    <form id="frmCama" onsubmit="alterarCama(event)">
+        <!-- O id vai escondido: o usuário não vê, mas o PHP recebe -->
+        <input type="hidden" name="id" id="id">
+
+        <label>Quarto:</label>
+        <select name="quarto_id" id="quarto_id" required></select>
+
+        <label>Número da cama:</label>
+        <input type="number" name="numero" id="numero" min="1" step="1" required>
+
+        <label>Posição:</label>
+        <select name="posicao" id="posicao">
+            <option value="Inferior">Beliche - inferior</option>
+            <option value="Superior">Beliche - superior</option>
+            <option value="Solteiro">Cama de solteiro</option>
+        </select>
+
+        <label>Situação:</label>
+        <select name="situacao" id="situacao">
+            <option value="Disponível">Disponível</option>
+            <option value="Manutenção">Em manutenção</option>
+        </select>
+
+        <label>Características:</label>
+        <div id="listaCaracteristicas"></div>
+
+        <br><br>
+        <input type="submit" value="Salvar alterações">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>

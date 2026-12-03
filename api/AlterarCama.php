@@ -1,4 +1,5 @@
 <?php
+// UPDATE - altera uma cama (pode mudar de quarto) e as suas características
 require "conexao.php";
 require "funcoes.php";
 exigirPost();
@@ -11,6 +12,7 @@ $situacao = $_POST["situacao"] ?? "";
 
 $caracteristicas = lerCaracteristicas($conn, $_POST["caracteristicas"] ?? []);
 
+// 1. A cama existe? (pega o quarto atual)
 $stmt = preparar($conn, "SELECT quarto_id FROM camas WHERE id = ?");
 $stmt->bind_param("i", $id);
 $stmt->execute();
@@ -21,6 +23,7 @@ if (!$atual) {
     responder(["sucesso" => false, "mensagem" => "Cama não encontrada."]);
 }
 
+// 2. Valida
 if ($numero < 1) {
     responder(["sucesso" => false, "mensagem" => "Informe o número da cama (1 ou mais)."]);
 }
@@ -41,6 +44,7 @@ if (!$quarto) {
     responder(["sucesso" => false, "mensagem" => "Escolha um quarto válido."]);
 }
 
+// 3. Se mudou de quarto, o quarto novo precisa ter espaço
 if ($quartoId != $atual["quarto_id"]) {
     $stmt = preparar($conn, "SELECT COUNT(*) AS qtd FROM camas WHERE quarto_id = ?");
     $stmt->bind_param("i", $quartoId);
@@ -53,6 +57,7 @@ if ($quartoId != $atual["quarto_id"]) {
     }
 }
 
+// 4. Número repetido em OUTRA cama do mesmo quarto?
 $stmt = preparar($conn, "SELECT id FROM camas WHERE quarto_id = ? AND numero = ? AND id <> ?");
 $stmt->bind_param("iii", $quartoId, $numero, $id);
 $stmt->execute();
@@ -61,6 +66,9 @@ if ($stmt->num_rows > 0) {
     responder(["sucesso" => false, "mensagem" => "O " . $quarto["nome"] . " já tem outra cama número $numero."]);
 }
 $stmt->close();
+
+// 5. Grava numa TRANSAÇÃO. Jeito mais simples de alterar as características:
+//    apaga as ligações antigas e grava as novas (as que estão marcadas agora).
 $conn->begin_transaction();
 
 try {
@@ -76,7 +84,7 @@ try {
     $stmt->execute();
     $stmt->close();
 
-    gravarCaracteristicas($conn, $id, $caracteristicas);
+    gravarCaracteristicas($conn, $id, $caracteristicas);   // funcoes.php
 
     $conn->commit();
 

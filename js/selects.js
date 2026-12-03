@@ -1,3 +1,6 @@
+// Carrega os <select> de cliente e de quarto (incluirReserva.html, alterarReserva.html, incluirAvaliacao.html).
+// "depois" é chamada quando todos os selects pedidos estiverem prontos.
+// O caminho "api/..." conta a partir da PÁGINA que carregou este script (que está na raiz).
 function carregarSelects(quais, depois) {
     let faltam = quais.length;
 
@@ -50,6 +53,7 @@ function carregarSelects(quais, depois) {
     }
 }
 
+// Quando marca "quarto inteiro", o número de camas vira a capacidade do quarto e fica travado
 function ajustarCamas() {
     let select  = document.getElementById("quarto_id");
     let inteiro = document.getElementById("quarto_inteiro").checked;
@@ -62,6 +66,7 @@ function ajustarCamas() {
     campo.readOnly = inteiro;
 }
 
+// Mostra o resumo do cálculo devolvido pelo PHP
 function mostrarResumo(calculo) {
     let div = document.getElementById("resumo");
     div.style.display = "block";
@@ -79,6 +84,9 @@ function mostrarResumo(calculo) {
     div.lastChild.style.fontWeight = "bold";
 }
 
+// Cria uma caixinha (checkbox) para cada característica cadastrada, dentro de <div id="listaCaracteristicas">.
+// name="caracteristicas[]" -> no PHP chega como array com os ids marcados.
+// "marcadas" = array de ids que já devem vir marcados (usado na tela de alterar).
 function carregarCaracteristicas(marcadas, depois) {
     let xhr = new XMLHttpRequest();
     xhr.onreadystatechange = function () {
