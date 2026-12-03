@@ -1,7 +1,5 @@
 <?php
 // DELETE - exclui uma característica.
-// Ela sai de todas as camas que a tinham (ON DELETE CASCADE na tabela de ligação);
-// as camas em si continuam cadastradas.
 require "conexao.php";
 exigirPost();
 

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quartos</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function listarQuartos() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let q of resposta.quartos) {
+                        let tr = document.createElement("tr");
+
+                        // Foto (ou "-")
+                        let tdFoto = document.createElement("td");
+                        if (q.foto) {
+                            let img = document.createElement("img");
+                            img.src = "uploads/" + encodeURIComponent(q.foto);
+                            img.className = "miniatura";
+                            tdFoto.appendChild(img);
+                        } else {
+                            tdFoto.textContent = "-";
+                        }
+                        tr.appendChild(tdFoto);
+
+                        let colunas = [
+                            q.nome,
+                            q.capacidade + " camas",
+                            q.banheiro_privativo == 1 ? "Privativo" : "Corredor",
+                            q.incidencia_solar,
+                            formatarDinheiro(q.preco_cama),
+                            formatarDinheiro(q.desconto_inteiro)
+                        ];
+                        for (let valor of colunas) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        let tdAcoes = document.createElement("td");
+                        tdAcoes.innerHTML = '<a href="alterarQuarto.html?id=' + q.id + '">Editar</a> ';
+
+                        let botao = document.createElement("button");
+                        botao.textContent = "Remover";
+                        botao.onclick = function () { excluirQuarto(q.id, q.nome); };
+                        tdAcoes.appendChild(botao);
+
+                        tr.appendChild(tdAcoes);
+                        corpo.appendChild(tr);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarQuartos.php");
+            xmlhttp.send();
+        }
+
+        // DELETE
+        function excluirQuarto(id, nome) {
+            if (!confirm("Remover o " + nome + "?")) return;
+
+            let dados = new FormData();
+            dados.append("id", id);
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarQuartos();
+                }
+            };
+
+            xmlhttp.open("POST", "api/ExcluirQuarto.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = listarQuartos;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="incluirQuarto.html">Adicionar quarto</a></nav>
+
+    <h1>Quartos</h1>
+    <p id="msg"></p>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Foto</th><th>Nome</th><th>Capacidade</th><th>Banheiro</th><th>Sol</th>
+                <th>Cama/diária</th><th>Desconto quarto inteiro</th><th>Ações</th>
+            </tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>

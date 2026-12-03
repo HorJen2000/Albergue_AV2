@@ -1,15 +1,13 @@
--- =====================================================================
+
 -- ALBERGUE DO SR. ALMEIDA - banco de dados
 -- Importe no phpMyAdmin: aba "Importar" -> este arquivo -> "Executar"
--- =====================================================================
 
 CREATE DATABASE IF NOT EXISTS albergue CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE albergue;
 
--- ---------------------------------------------------------------------
 -- QUARTOS (Gestão de Quartos: adicionar, remover, editar)
 -- O preço fica no quarto para o administrador poder mudar no futuro.
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS quartos (
     id                 INT AUTO_INCREMENT PRIMARY KEY,
     nome               VARCHAR(50)   NOT NULL UNIQUE,
@@ -22,9 +20,8 @@ CREATE TABLE IF NOT EXISTS quartos (
     foto               VARCHAR(100)                        -- nome do arquivo em uploads/
 );
 
--- ---------------------------------------------------------------------
 -- CLIENTES (hóspedes, nacionais ou estrangeiros)
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS clientes (
     id                  INT AUTO_INCREMENT PRIMARY KEY,
     nome                VARCHAR(100) NOT NULL,
@@ -36,10 +33,8 @@ CREATE TABLE IF NOT EXISTS clientes (
     pref_sol            VARCHAR(20)  NOT NULL DEFAULT 'Indiferente'   -- 'Manhã', 'Tarde', 'Sombra', 'Indiferente'
 );
 
--- ---------------------------------------------------------------------
 -- RESERVAS
--- Não apagamos reserva: cancelar muda o status e guarda o estorno.
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS reservas (
     id               INT AUTO_INCREMENT PRIMARY KEY,
     cliente_id       INT           NOT NULL,
@@ -57,9 +52,8 @@ CREATE TABLE IF NOT EXISTS reservas (
     FOREIGN KEY (quarto_id)  REFERENCES quartos(id)
 );
 
--- ---------------------------------------------------------------------
 -- AVALIAÇÕES (moderação: o admin pode ocultar)
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS avaliacoes (
     id         INT AUTO_INCREMENT PRIMARY KEY,
     cliente_id INT          NOT NULL,
@@ -70,9 +64,8 @@ CREATE TABLE IF NOT EXISTS avaliacoes (
     FOREIGN KEY (cliente_id) REFERENCES clientes(id) ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------------
 -- DADOS INICIAIS: os 9 quartos do enunciado
--- ---------------------------------------------------------------------
+
 INSERT INTO quartos (nome, capacidade, banheiro_privativo, incidencia_solar, descricao, preco_cama, desconto_inteiro) VALUES
 ('Quarto 1',  4, 0, 'Manhã',  'Quarto de 4 camas (2 beliches). Banheiro compartilhado no corredor.', 100.00, 50.00),
 ('Quarto 2',  4, 0, 'Tarde',  'Quarto de 4 camas (2 beliches). Banheiro compartilhado no corredor.', 100.00, 50.00),
@@ -104,12 +97,9 @@ INSERT INTO avaliacoes (cliente_id, nota, comentario, visivel) VALUES
 (3, 4, 'Great location, the room with morning sun was lovely.', 1),
 (2, 1, 'O banheiro do corredor estava sujo.', 0);
 
--- =====================================================================
 -- CRUD DA CAMA (o mesmo conteúdo de sql/camas.sql)
--- =====================================================================
--- ---------------------------------------------------------------------
 -- CAMAS: cada cama pertence a UM quarto
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS camas (
     id        INT AUTO_INCREMENT PRIMARY KEY,
     quarto_id INT         NOT NULL,
@@ -120,19 +110,17 @@ CREATE TABLE IF NOT EXISTS camas (
     UNIQUE (quarto_id, numero)                             -- não repete o número dentro do mesmo quarto
 );
 
--- ---------------------------------------------------------------------
 -- CARACTERÍSTICAS: a lista de características possíveis (cadastrada uma vez)
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS caracteristicas (
     id   INT AUTO_INCREMENT PRIMARY KEY,
     nome VARCHAR(50) NOT NULL UNIQUE
 );
 
--- ---------------------------------------------------------------------
 -- CAMA_CARACTERISTICA: tabela de ligação (muitos-para-muitos)
 -- Cada linha diz: "a cama X tem a característica Y".
 -- ON DELETE CASCADE: apagou a cama (ou a característica), as ligações somem junto.
--- ---------------------------------------------------------------------
+
 CREATE TABLE IF NOT EXISTS cama_caracteristica (
     cama_id           INT NOT NULL,
     caracteristica_id INT NOT NULL,
@@ -141,16 +129,15 @@ CREATE TABLE IF NOT EXISTS cama_caracteristica (
     FOREIGN KEY (caracteristica_id) REFERENCES caracteristicas(id) ON DELETE CASCADE
 );
 
--- ---------------------------------------------------------------------
 -- DADOS DE EXEMPLO
--- ---------------------------------------------------------------------
+
 INSERT INTO caracteristicas (nome) VALUES
-('Perto da porta'),
 ('Perto da janela'),
-('Sol da manhã'),
-('Não pega sol'),
 ('Tomada individual'),
-('Luz de leitura');
+('Luz de leitura'),
+('Cortina de privacidade'),
+('Armário com cadeado'),
+('Colchão ortopédico');
 
 INSERT INTO camas (quarto_id, numero, posicao, situacao) VALUES
 (1, 1, 'Inferior', 'Disponível'),
@@ -161,7 +148,7 @@ INSERT INTO camas (quarto_id, numero, posicao, situacao) VALUES
 (4, 2, 'Superior', 'Disponível');
 
 INSERT INTO cama_caracteristica (cama_id, caracteristica_id) VALUES
-(1, 1), (1, 4),                -- cama 1 do Quarto 1: perto da porta, não pega sol
-(2, 1), (2, 5),                -- cama 2 do Quarto 1: perto da porta, tomada
-(3, 2), (3, 3), (3, 6),        -- cama 3 do Quarto 1: janela, sol da manhã, luz de leitura
-(5, 2), (5, 3), (5, 5), (5, 6);  -- cama 1 do Quarto 4: janela, sol da manhã, tomada, luz de leitura
+(1, 1), (1, 2), (1, 4),        -- cama 1 do Quarto 1: janela, tomada, cortina
+(2, 1), (2, 3),                -- cama 2 do Quarto 1: janela, luz de leitura
+(3, 2), (3, 5),                -- cama 3 do Quarto 1: tomada, armário
+(5, 2), (5, 3), (5, 4), (5, 6);  -- cama 1 do Quarto 4: tomada, luz, cortina, colchão ortopédico

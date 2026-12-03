@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alterar Cliente</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function carregarCliente() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let c = resposta.cliente;
+                    document.getElementById("id").value             = c.id;
+                    document.getElementById("nome").value           = c.nome;
+                    document.getElementById("email").value          = c.email;
+                    document.getElementById("tipo_documento").value = c.tipo_documento;
+                    document.getElementById("documento").value      = c.documento;
+                    document.getElementById("pref_cama").value      = c.pref_cama;
+                    document.getElementById("pref_sol").value       = c.pref_sol;
+                }
+            };
+
+            xmlhttp.open("GET", "api/BuscarCliente.php?id=" + encodeURIComponent(parametroURL("id")));
+            xmlhttp.send();
+        }
+
+        function alterarCliente(evento) {
+            evento.preventDefault();
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    mostrarMensagem(resposta);
+                    if (resposta.sucesso) document.getElementById("senha").value = "";
+                }
+            };
+
+            xmlhttp.open("POST", "api/AlterarCliente.php");
+            xmlhttp.send(new FormData(document.getElementById("frmCliente")));
+        }
+
+        window.onload = carregarCliente;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarClientes.html">Clientes</a></nav>
+
+    <h1>Alterar Cliente</h1>
+
+    <form id="frmCliente" onsubmit="alterarCliente(event)">
+        <input type="hidden" name="id" id="id">
+
+        <label>Nome completo:</label>
+        <input type="text" name="nome" id="nome" required>
+
+        <label>E-mail:</label>
+        <input type="email" name="email" id="email" required>
+
+        <label>Documento:</label>
+        <select name="tipo_documento" id="tipo_documento">
+            <option value="CPF">CPF</option>
+            <option value="PASSAPORTE">Passaporte</option>
+        </select>
+        <input type="text" name="documento" id="documento" required>
+
+        <label>Nova senha (deixe em branco para manter):</label>
+        <input type="password" name="senha" id="senha">
+
+        <label>Posição da cama:</label>
+        <select name="pref_cama" id="pref_cama">
+            <option value="Indiferente">Indiferente</option>
+            <option value="Inferior">Beliche de baixo</option>
+            <option value="Superior">Beliche de cima</option>
+        </select>
+
+        <label>Incidência solar:</label>
+        <select name="pref_sol" id="pref_sol">
+            <option value="Indiferente">Indiferente</option>
+            <option value="Manhã">Sol da manhã</option>
+            <option value="Tarde">Sol da tarde</option>
+            <option value="Sombra">Sombra</option>
+        </select>
+
+        <br><br>
+        <input type="submit" value="Salvar alterações">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>

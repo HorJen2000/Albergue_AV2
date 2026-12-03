@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deixar avaliação</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script src="js/selects.js"></script>
+    <script>
+        function incluirAvaliacao(evento) {
+            evento.preventDefault();
+
+            let formulario = document.getElementById("frmAvaliacao");
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    mostrarMensagem(resposta);
+                    if (resposta.sucesso) formulario.reset();
+                }
+            };
+
+            xmlhttp.open("POST", "api/IncluirAvaliacao.php");
+            xmlhttp.send(new FormData(formulario));
+        }
+
+        window.onload = function () { carregarSelects(["cliente"]); };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a></nav>
+
+    <h1>Deixar avaliação</h1>
+
+    <form id="frmAvaliacao" onsubmit="incluirAvaliacao(event)">
+        <label>Cliente:</label>
+        <select name="cliente_id" id="cliente_id" required></select>
+
+        <label>Nota:</label>
+        <select name="nota" required>
+            <option value="5">★★★★★ (5)</option>
+            <option value="4">★★★★☆ (4)</option>
+            <option value="3">★★★☆☆ (3)</option>
+            <option value="2">★★☆☆☆ (2)</option>
+            <option value="1">★☆☆☆☆ (1)</option>
+        </select>
+
+        <label>Comentário:</label>
+        <textarea name="comentario" rows="4" maxlength="500" required></textarea>
+
+        <br><br>
+        <input type="submit" value="Enviar avaliação">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>

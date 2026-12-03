@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fazer reserva</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script src="js/selects.js"></script>
+    <script>
+        // "Calcular valor": o PHP calcula sem gravar (SimularReserva.php)
+        function calcularValor() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) {
+                        mostrarMensagem(resposta);
+                        document.getElementById("resumo").style.display = "none";
+                        return;
+                    }
+                    mostrarMensagem({ sucesso: true, mensagem: "Há vagas! Confira o valor e confirme." });
+                    mostrarResumo(resposta.calculo);
+                }
+            };
+
+            xmlhttp.open("POST", "api/SimularReserva.php");
+            xmlhttp.send(new FormData(document.getElementById("frmReserva")));
+        }
+
+        // "Pagar e reservar": grava a reserva (IncluirReserva.php)
+        function incluirReserva(evento) {
+            evento.preventDefault();
+
+            let formulario = document.getElementById("frmReserva");
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4) {
+                    if (this.status == 200) {
+                        let resposta = lerJSON(this.responseText);
+                        mostrarMensagem(resposta);
+                        if (resposta.sucesso) {
+                            mostrarResumo(resposta.calculo);
+                            formulario.reset();
+                            ajustarCamas();
+                        }
+                    } else {
+                        mostrarMensagem({ sucesso: false, mensagem: "Requisição falhou: " + this.status });
+                    }
+                }
+            };
+
+            xmlhttp.open("POST", "api/IncluirReserva.php");
+            xmlhttp.send(new FormData(formulario));
+        }
+
+        // Se veio da tela "Ver vagas", já preenche quarto, datas e camas
+        function preencherPelaURL() {
+            if (parametroURL("quarto"))  document.getElementById("quarto_id").value        = parametroURL("quarto");
+            if (parametroURL("entrada")) document.getElementById("data_entrada").value     = parametroURL("entrada");
+            if (parametroURL("saida"))   document.getElementById("data_saida").value       = parametroURL("saida");
+            if (parametroURL("camas"))   document.getElementById("quantidade_camas").value = parametroURL("camas");
+            ajustarCamas();
+        }
+
+        window.onload = function () {
+            document.getElementById("data_entrada").min = hojeISO();
+            document.getElementById("data_saida").min = hojeISO();
+            carregarSelects(["cliente", "quarto"], preencherPelaURL);
+        };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="verVagas.html">Ver vagas</a> | <a href="listarReservas.html">Reservas</a></nav>
+
+    <h1>Fazer reserva</h1>
+
+    <form id="frmReserva" onsubmit="incluirReserva(event)">
+        <label>Cliente (precisa ter conta):</label>
+        <select name="cliente_id" id="cliente_id" required></select>
+        <small><a href="incluirCliente.html">Criar conta</a></small>
+
+        <label>Quarto:</label>
+        <select name="quarto_id" id="quarto_id" onchange="ajustarCamas()" required></select>
+
+        <label>Entrada:</label>
+        <input type="date" name="data_entrada" id="data_entrada" required>
+
+        <label>Saída:</label>
+        <input type="date" name="data_saida" id="data_saida" required>
+
+        <label>
+            <input type="checkbox" name="quarto_inteiro" id="quarto_inteiro" value="1" onchange="ajustarCamas()">
+            Fechar o quarto inteiro (com desconto)
+        </label>
+
+        <label>Quantidade de camas:</label>
+        <input type="number" name="quantidade_camas" id="quantidade_camas" min="1" value="1" required>
+
+        <label>Forma de pagamento (pagamento integral):</label>
+        <select name="forma_pagamento" required>
+            <option value="PIX">PIX</option>
+            <option value="Débito">Cartão de débito</option>
+            <option value="Crédito">Cartão de crédito (à vista)</option>
+        </select>
+
+        <br><br>
+        <button type="button" onclick="calcularValor()">Calcular valor</button>
+        <input type="submit" value="Pagar e reservar">
+    </form>
+
+    <p id="msg"></p>
+    <div id="resumo" class="resumo" style="display: none;"></div>
+</body>
+</html>

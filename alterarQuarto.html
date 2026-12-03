@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar Quarto</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // 1º: ao abrir, busca o quarto pelo id da URL e preenche o formulário
+        function carregarQuarto() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let q = resposta.quarto;
+                    document.getElementById("id").value                 = q.id;
+                    document.getElementById("nome").value               = q.nome;
+                    document.getElementById("capacidade").value         = q.capacidade;
+                    document.getElementById("banheiro_privativo").value = q.banheiro_privativo;
+                    document.getElementById("incidencia_solar").value   = q.incidencia_solar;
+                    document.getElementById("descricao").value          = q.descricao || "";
+                    document.getElementById("preco_cama").value         = q.preco_cama;
+                    document.getElementById("desconto_inteiro").value   = q.desconto_inteiro;
+
+                    let img = document.getElementById("fotoAtual");
+                    if (q.foto) {
+                        img.src = "uploads/" + encodeURIComponent(q.foto);
+                        img.style.display = "block";
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/BuscarQuarto.php?id=" + encodeURIComponent(parametroURL("id")));
+            xmlhttp.send();
+        }
+
+        // 2º: ao salvar, envia o formulário (com o id escondido)
+        function alterarQuarto(evento) {
+            evento.preventDefault();
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    mostrarMensagem(resposta);
+                    if (resposta.sucesso) carregarQuarto();   // recarrega (mostra a foto nova)
+                }
+            };
+
+            xmlhttp.open("POST", "api/AlterarQuarto.php");
+            xmlhttp.send(new FormData(document.getElementById("frmQuarto")));
+        }
+
+        window.onload = carregarQuarto;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarQuartos.html">Quartos</a></nav>
+
+    <h1>Editar Quarto</h1>
+
+    <form id="frmQuarto" onsubmit="alterarQuarto(event)">
+        <input type="hidden" name="id" id="id">
+
+        <label>Nome:</label>
+        <input type="text" name="nome" id="nome" required>
+
+        <label>Capacidade (camas):</label>
+        <input type="number" name="capacidade" id="capacidade" min="1" step="1" required>
+
+        <label>Banheiro:</label>
+        <select name="banheiro_privativo" id="banheiro_privativo">
+            <option value="1">Privativo</option>
+            <option value="0">Compartilhado (corredor)</option>
+        </select>
+
+        <label>Incidência solar:</label>
+        <select name="incidencia_solar" id="incidencia_solar">
+            <option value="Manhã">Sol da manhã</option>
+            <option value="Tarde">Sol da tarde</option>
+            <option value="Sombra">Sombra</option>
+        </select>
+
+        <label>Descrição:</label>
+        <textarea name="descricao" id="descricao" rows="3"></textarea>
+
+        <label>Preço por cama / diária (R$):</label>
+        <input type="number" name="preco_cama" id="preco_cama" min="0.01" step="0.01" required>
+
+        <label>Desconto ao fechar o quarto inteiro (R$):</label>
+        <input type="number" name="desconto_inteiro" id="desconto_inteiro" min="0" step="0.01">
+
+        <label>Foto atual:</label>
+        <img id="fotoAtual" class="foto" style="display: none;" alt="Foto do quarto">
+
+        <label>Trocar foto (opcional):</label>
+        <input type="file" name="foto" accept="image/*">
+
+        <br><br>
+        <input type="submit" value="Salvar alterações">
+    </form>
+
+    <p id="msg"></p>
+</body>
+</html>

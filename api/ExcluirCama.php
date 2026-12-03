@@ -1,7 +1,5 @@
 <?php
 // DELETE - remove uma cama.
-// As ligações dela em cama_caracteristica somem junto (ON DELETE CASCADE).
-// As CARACTERÍSTICAS em si continuam cadastradas (outras camas podem usar).
 require "conexao.php";
 exigirPost();
 

@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/estilo.css">
     <script src="js/comum.js"></script>
     <script>
+        // Troca o texto de ajuda conforme o tipo de documento
         function trocarTipoDocumento() {
             let tipo = document.getElementById("tipo_documento").value;
             document.getElementById("documento").placeholder = tipo == "CPF" ? "000.000.000-00" : "Ex.: X1234567";

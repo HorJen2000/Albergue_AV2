@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reservas</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function listarReservas() {
+            let busca  = document.getElementById("busca").value;
+            let status = document.getElementById("status").value;
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let r of resposta.reservas) {
+                        let tr = document.createElement("tr");
+                        if (r.status == "cancelada") tr.className = "cancelada";
+
+                        let colunas = [
+                            r.id,
+                            r.cliente,
+                            r.quarto,
+                            formatarData(r.data_entrada) + " a " + formatarData(r.data_saida),
+                            r.quarto_inteiro == 1 ? "Quarto inteiro (" + r.quantidade_camas + ")" : r.quantidade_camas + " cama(s)",
+                            formatarDinheiro(r.valor_total) + " (" + r.forma_pagamento + ")",
+                            r.status == "cancelada" ? "Cancelada - estorno " + formatarDinheiro(r.valor_estorno) : "Confirmada"
+                        ];
+                        for (let valor of colunas) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        // Ações só aparecem se o PHP disse que ainda pode (3+ dias antes da entrada)
+                        let td = document.createElement("td");
+                        td.style.textDecoration = "none";
+                        if (r.pode_alterar) {
+                            td.innerHTML = '<a href="alterarReserva.html?id=' + r.id + '">Editar estadia</a> ';
+                            let botao = document.createElement("button");
+                            botao.textContent = "Cancelar";
+                            botao.onclick = function () { cancelarReserva(r); };
+                            td.appendChild(botao);
+                        } else if (r.status == "confirmada") {
+                            td.textContent = "Não pode mais alterar";
+                        }
+                        tr.appendChild(td);
+
+                        corpo.appendChild(tr);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarReservas.php?busca=" + encodeURIComponent(busca) +
+                                "&status=" + encodeURIComponent(status));
+            xmlhttp.send();
+        }
+
+        function cancelarReserva(r) {
+            let estorno = r.valor_total * r.percentual_estorno / 100;
+            if (!confirm("Cancelar a reserva #" + r.id + " de " + r.cliente + "?\n" +
+                         "Estorno de " + r.percentual_estorno + "%: " + formatarDinheiro(estorno))) return;
+
+            let dados = new FormData();
+            dados.append("id", r.id);
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarReservas();
+                }
+            };
+
+            xmlhttp.open("POST", "api/CancelarReserva.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = listarReservas;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="incluirReserva.html">Nova reserva</a></nav>
+
+    <h1>Reservas</h1>
+
+    Cliente: <input type="text" id="busca" oninput="listarReservas()">
+    Situação:
+    <select id="status" onchange="listarReservas()">
+        <option value="">Todas</option>
+        <option value="confirmada">Confirmadas</option>
+        <option value="cancelada">Canceladas</option>
+    </select>
+
+    <p id="msg"></p>
+
+    <table>
+        <thead>
+            <tr><th>#</th><th>Cliente</th><th>Quarto</th><th>Período</th><th>Camas</th><th>Valor</th><th>Situação</th><th>Ações</th></tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>

@@ -7,7 +7,6 @@ exigirPost();
 $id = (int) ($_POST["id"] ?? 0);
 
 // Quarto com reservas não pode sumir: o histórico e o faturamento dependem dele.
-// (A chave estrangeira já impediria; conferimos antes para dar uma mensagem clara.)
 $stmt = preparar($conn, "SELECT COUNT(*) AS qtd FROM reservas WHERE quarto_id = ?");
 $stmt->bind_param("i", $id);
 $stmt->execute();

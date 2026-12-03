@@ -1,6 +1,5 @@
 <?php
 // READ - lista as camas com o nome do quarto (JOIN) e as características de cada uma
-// Filtro opcional por quarto: ListarCamas.php?quarto_id=1
 require "conexao.php";
 
 $quartoId = (int) ($_GET["quarto_id"] ?? 0);

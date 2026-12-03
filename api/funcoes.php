@@ -1,12 +1,7 @@
 <?php
-// =====================================================================
-// funcoes.php - as REGRAS DE NEGÓCIO do enunciado ficam aqui
-// (usado por clientes, reservas e Ver vagas)
-// =====================================================================
+// funcoes.php - as REGRAS DE NEGÓCIO do enunciado ficam aqui (usado por clientes, reservas e Ver vagas)
 
-// ---------------------------------------------------------------------
 // DATAS
-// ---------------------------------------------------------------------
 
 // A data existe de verdade no formato AAAA-MM-DD? (o <input type="date"> envia assim)
 function dataValida($data)
@@ -29,9 +24,7 @@ function contarDiarias($entrada, $saida)
     return (new DateTime($entrada))->diff(new DateTime($saida))->days;
 }
 
-// ---------------------------------------------------------------------
 // DOCUMENTOS ("o sistema deve validar a consistência do documento")
-// ---------------------------------------------------------------------
 
 // CPF: confere os dois dígitos verificadores
 function validarCPF($cpf)
@@ -103,11 +96,8 @@ function preferenciaValida($valor, $opcoes)
     return in_array($valor, $opcoes) ? $valor : "Indiferente";
 }
 
-// ---------------------------------------------------------------------
 // CARACTERÍSTICAS DA CAMA (tabela de ligação cama_caracteristica)
-// ---------------------------------------------------------------------
 
-// Recebe o array das caixinhas marcadas (name="caracteristicas[]") e devolve só ids válidos
 function lerCaracteristicas($conn, $recebidas)
 {
     if (!is_array($recebidas)) return [];
@@ -141,10 +131,8 @@ function gravarCaracteristicas($conn, $camaId, $ids)
     $stmt->close();
 }
 
-// ---------------------------------------------------------------------
 // FOTO DO QUARTO (upload)
-// Devolve o nome do arquivo salvo em uploads/, ou null se nenhuma foto foi enviada.
-// ---------------------------------------------------------------------
+
 function salvarFotoEnviada($campo)
 {
     if (!isset($_FILES[$campo]) || $_FILES[$campo]["error"] == UPLOAD_ERR_NO_FILE) {
@@ -183,12 +171,8 @@ function apagarFoto($nome)
     }
 }
 
-// ---------------------------------------------------------------------
 // VAGAS E PREÇO
-// ---------------------------------------------------------------------
 
-// Quantas camas do quarto já estão ocupadas no período (só reservas confirmadas).
-// Duas reservas se cruzam quando: entrada_existente < saida_nova E saida_existente > entrada_nova
 function camasOcupadas($conn, $quartoId, $entrada, $saida, $ignorarReservaId = 0)
 {
     $stmt = preparar($conn, "SELECT COALESCE(SUM(quantidade_camas), 0) AS ocupadas
@@ -259,12 +243,10 @@ function calcularReserva($conn, $quartoId, $entrada, $saida, $quartoInteiro, $ca
     ];
 }
 
-// ---------------------------------------------------------------------
 // CANCELAMENTO E ALTERAÇÃO (antecedência em relação à data de entrada)
 //   mais de 7 dias   -> pode, estorno de 100%
 //   de 3 a 7 dias    -> pode, estorno de 50%
 //   menos de 3 dias  -> não pode alterar nem cancelar (sem reembolso)
-// ---------------------------------------------------------------------
 function percentualEstorno($dataEntrada)
 {
     $dias = diasAte($dataEntrada);

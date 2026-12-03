@@ -24,7 +24,8 @@ if (!$atual) {
     responder(["sucesso" => false, "mensagem" => "Quarto não encontrado."]);
 }
 
-// ---------- Validações ----------
+// VALIDAÇÕES
+
 if ($nome == "") {
     responder(["sucesso" => false, "mensagem" => "Informe o nome do quarto."]);
 }
@@ -75,11 +76,11 @@ if ($capacidade < $qtdCamas) {
     responder(["sucesso" => false, "mensagem" => "Este quarto tem $qtdCamas camas cadastradas. Exclua camas antes de diminuir a capacidade."]);
 }
 
-// ---------- Foto ----------
+// FOTO 
 $fotoNova = salvarFotoEnviada("foto");
 $foto = $fotoNova ? $fotoNova : $atual["foto"];   // sem foto nova, mantém a antiga
 
-// ---------- UPDATE ----------
+// UPDATE 
 $stmt = preparar($conn, "UPDATE quartos
                          SET nome = ?, capacidade = ?, banheiro_privativo = ?, incidencia_solar = ?,
                              descricao = ?, preco_cama = ?, desconto_inteiro = ?, foto = ?

@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ver vagas</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function buscarVagas(evento) {
+            evento.preventDefault();
+
+            let f = document.getElementById("frmBusca");
+            let url = "api/VerVagas.php?entrada=" + encodeURIComponent(f.entrada.value) +
+                      "&saida="    + encodeURIComponent(f.saida.value) +
+                      "&camas="    + encodeURIComponent(f.camas.value) +
+                      "&banheiro=" + encodeURIComponent(f.banheiro.value) +
+                      "&sol="      + encodeURIComponent(f.sol.value);
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    let area = document.getElementById("resultado");
+                    area.innerHTML = "";
+
+                    if (!resposta.sucesso) {
+                        mostrarMensagem(resposta);
+                        return;
+                    }
+                    mostrarMensagem({ sucesso: true, mensagem: resposta.quartos.length + " quarto(s) disponível(is) para " + resposta.diarias + " diária(s)." });
+
+                    for (let q of resposta.quartos) {
+                        let card = document.createElement("div");
+                        card.className = "card";
+
+                        if (q.foto) {
+                            let img = document.createElement("img");
+                            img.src = "uploads/" + encodeURIComponent(q.foto);
+                            img.className = "foto";
+                            card.appendChild(img);
+                        }
+
+                        let titulo = document.createElement("h3");
+                        titulo.textContent = q.nome + " - " + q.capacidade + " camas";
+                        card.appendChild(titulo);
+
+                        let info = document.createElement("p");
+                        info.textContent = (q.banheiro_privativo == 1 ? "Banheiro privativo" : "Banheiro no corredor") +
+                                           " | Sol: " + q.incidencia_solar + " | " + q.camas_livres + " cama(s) livre(s)";
+                        card.appendChild(info);
+
+                        let desc = document.createElement("p");
+                        desc.textContent = q.descricao || "";
+                        card.appendChild(desc);
+
+                        let preco = document.createElement("p");
+                        preco.innerHTML = "<strong></strong>";
+                        preco.firstChild.textContent = resposta.camas + " cama(s): " + formatarDinheiro(q.valor_camas) +
+                            (q.pode_quarto_inteiro ? "  |  Quarto inteiro: " + formatarDinheiro(q.valor_quarto_inteiro) : "");
+                        card.appendChild(preco);
+
+                        // Vai para a reserva com o quarto e as datas já preenchidos
+                        let link = document.createElement("a");
+                        link.href = "incluirReserva.html?quarto=" + q.id + "&entrada=" + f.entrada.value +
+                                    "&saida=" + f.saida.value + "&camas=" + resposta.camas;
+                        link.textContent = "Reservar este quarto";
+                        card.appendChild(link);
+
+                        area.appendChild(card);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", url);
+            xmlhttp.send();
+        }
+
+        window.onload = function () {
+            document.getElementById("entrada").min = hojeISO();
+            document.getElementById("saida").min = hojeISO();
+        };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a></nav>
+
+    <h1>Ver vagas</h1>
+
+    <form id="frmBusca" onsubmit="buscarVagas(event)" class="filtros">
+        <div><label>Entrada:</label><input type="date" name="entrada" id="entrada" required></div>
+        <div><label>Saída:</label><input type="date" name="saida" id="saida" required></div>
+        <div><label>Camas:</label><input type="number" name="camas" min="1" value="1" required></div>
+        <div><label>Banheiro:</label>
+            <select name="banheiro">
+                <option value="">Tanto faz</option>
+                <option value="1">Privativo</option>
+                <option value="0">No corredor</option>
+            </select>
+        </div>
+        <div><label>Sol:</label>
+            <select name="sol">
+                <option value="">Tanto faz</option>
+                <option value="Manhã">Manhã</option>
+                <option value="Tarde">Tarde</option>
+                <option value="Sombra">Sombra</option>
+            </select>
+        </div>
+        <div><br><input type="submit" value="Buscar"></div>
+    </form>
+
+    <p id="msg"></p>
+    <div id="resultado" class="cards"></div>
+</body>
+</html>

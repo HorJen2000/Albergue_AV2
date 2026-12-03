@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clientes</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function listarClientes() {
+            let busca = document.getElementById("busca").value;
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let c of resposta.clientes) {
+                        let tr = document.createElement("tr");
+
+                        let colunas = [c.nome, c.email, c.tipo_documento + ": " + c.documento,
+                                       "Cama: " + c.pref_cama + " / Sol: " + c.pref_sol, c.reservas];
+                        for (let valor of colunas) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        let td = document.createElement("td");
+                        td.innerHTML = '<a href="alterarCliente.html?id=' + c.id + '">Alterar</a> ';
+
+                        let botao = document.createElement("button");
+                        botao.textContent = "Excluir";
+                        botao.onclick = function () { excluirCliente(c.id, c.nome); };
+                        td.appendChild(botao);
+
+                        tr.appendChild(td);
+                        corpo.appendChild(tr);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarClientes.php?busca=" + encodeURIComponent(busca));
+            xmlhttp.send();
+        }
+
+        function excluirCliente(id, nome) {
+            if (!confirm("Excluir o cliente " + nome + "?")) return;
+
+            let dados = new FormData();
+            dados.append("id", id);
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarClientes();
+                }
+            };
+
+            xmlhttp.open("POST", "api/ExcluirCliente.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = listarClientes;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="incluirCliente.html">Novo cliente</a></nav>
+
+    <h1>Clientes</h1>
+
+    Buscar (nome, e-mail ou documento): <input type="text" id="busca" oninput="listarClientes()" style="width: 300px;">
+
+    <p id="msg"></p>
+
+    <table>
+        <thead>
+            <tr><th>Nome</th><th>E-mail</th><th>Documento</th><th>Preferências</th><th>Reservas ativas</th><th>Ações</th></tr>
+        </thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>

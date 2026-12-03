@@ -27,6 +27,7 @@
             };
 
             xmlhttp.open("POST", "api/IncluirQuarto.php");
+            // FormData leva os campos (em $_POST) e a foto (em $_FILES)
             xmlhttp.send(new FormData(formulario));
         }
     </script>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Editar estadia</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script src="js/selects.js"></script>
+    <script>
+        // Primeiro os selects; DEPOIS a reserva (senão não existem as <option> para marcar)
+        function carregarReserva() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let r = resposta.reserva;
+                    document.getElementById("id").value               = r.id;
+                    document.getElementById("cliente_id").value       = r.cliente_id;
+                    document.getElementById("quarto_id").value        = r.quarto_id;
+                    document.getElementById("data_entrada").value     = r.data_entrada;
+                    document.getElementById("data_saida").value       = r.data_saida;
+                    document.getElementById("quantidade_camas").value = r.quantidade_camas;
+                    document.getElementById("quarto_inteiro").checked = r.quarto_inteiro == 1;
+                    document.getElementById("valorAtual").textContent = formatarDinheiro(r.valor_total);
+                    ajustarCamas();
+
+                    if (!r.pode_alterar) {
+                        mostrarMensagem({ sucesso: false, mensagem: "Esta reserva não pode mais ser alterada (cancelada ou faltam menos de 3 dias)." });
+                        document.getElementById("btnSalvar").disabled = true;
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/BuscarReserva.php?id=" + encodeURIComponent(parametroURL("id")));
+            xmlhttp.send();
+        }
+
+        function calcularValor() {
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+                    mostrarMensagem({ sucesso: true, mensagem: "Novo valor calculado." });
+                    mostrarResumo(resposta.calculo);
+                }
+            };
+            xmlhttp.open("POST", "api/SimularReserva.php");
+            xmlhttp.send(new FormData(document.getElementById("frmReserva")));   // leva o id junto
+        }
+
+        function alterarReserva(evento) {
+            evento.preventDefault();
+
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    mostrarMensagem(resposta);
+                    if (resposta.sucesso) {
+                        mostrarResumo(resposta.calculo);
+                        document.getElementById("valorAtual").textContent = formatarDinheiro(resposta.calculo.total);
+                    }
+                }
+            };
+
+            xmlhttp.open("POST", "api/AlterarReserva.php");
+            xmlhttp.send(new FormData(document.getElementById("frmReserva")));
+        }
+
+        window.onload = function () {
+            carregarSelects(["cliente", "quarto"], carregarReserva);
+        };
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="listarReservas.html">Reservas</a></nav>
+
+    <h1>Editar estadia</h1>
+
+    <form id="frmReserva" onsubmit="alterarReserva(event)">
+        <input type="hidden" name="id" id="id">
+
+        <label>Cliente:</label>
+        <!-- O cliente não muda na alteração (só mostra) -->
+        <select id="cliente_id" disabled></select>
+
+        <label>Quarto:</label>
+        <select name="quarto_id" id="quarto_id" onchange="ajustarCamas()" required></select>
+
+        <label>Entrada:</label>
+        <input type="date" name="data_entrada" id="data_entrada" required>
+
+        <label>Saída (para prorrogar, aumente a data):</label>
+        <input type="date" name="data_saida" id="data_saida" required>
+
+        <label>
+            <input type="checkbox" name="quarto_inteiro" id="quarto_inteiro" value="1" onchange="ajustarCamas()">
+            Quarto inteiro
+        </label>
+
+        <label>Quantidade de camas:</label>
+        <input type="number" name="quantidade_camas" id="quantidade_camas" min="1" required>
+
+        <p>Valor atual: <strong id="valorAtual"></strong></p>
+
+        <button type="button" onclick="calcularValor()">Calcular novo valor</button>
+        <input type="submit" value="Salvar (pagar diferença)" id="btnSalvar">
+    </form>
+
+    <p id="msg"></p>
+    <div id="resumo" class="resumo" style="display: none;"></div>
+</body>
+</html>

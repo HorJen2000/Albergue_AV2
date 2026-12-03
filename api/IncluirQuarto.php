@@ -1,4 +1,5 @@
 <?php
+// CREATE - adiciona um quarto (com foto opcional)
 require "conexao.php";
 require "funcoes.php";
 exigirPost();
@@ -11,6 +12,7 @@ $descricao        = trim($_POST["descricao"] ?? "");
 $precoCama        = $_POST["preco_cama"] ?? "";
 $descontoInteiro  = $_POST["desconto_inteiro"] ?? "0";
 
+// ---------- Validações ----------
 if ($nome == "") {
     responder(["sucesso" => false, "mensagem" => "Informe o nome do quarto."]);
 }
@@ -28,6 +30,7 @@ if (!is_numeric($descontoInteiro) || $descontoInteiro < 0) {
 }
 $banheiro = $banheiro == 1 ? 1 : 0;
 
+// Nome repetido?
 $stmt = preparar($conn, "SELECT id FROM quartos WHERE nome = ?");
 $stmt->bind_param("s", $nome);
 $stmt->execute();
@@ -37,7 +40,9 @@ if ($stmt->num_rows > 0) {
 }
 $stmt->close();
 
-$foto = salvarFotoEnviada("foto");
+$foto = salvarFotoEnviada("foto");   // null se não mandou foto
+
+// ---------- INSERT ----------
 $stmt = preparar($conn, "INSERT INTO quartos (nome, capacidade, banheiro_privativo, incidencia_solar, descricao, preco_cama, desconto_inteiro, foto)
                          VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
 $stmt->bind_param("siissdds", $nome, $capacidade, $banheiro, $incidenciaSolar, $descricao, $precoCama, $descontoInteiro, $foto);

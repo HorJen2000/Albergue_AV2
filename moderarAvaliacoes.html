@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Moderar avaliações</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        function listarAvaliacoes() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let resposta = lerJSON(this.responseText);
+                    if (!resposta.sucesso) { mostrarMensagem(resposta); return; }
+
+                    let corpo = document.getElementById("corpoTabela");
+                    corpo.innerHTML = "";
+
+                    for (let a of resposta.avaliacoes) {
+                        let tr = document.createElement("tr");
+                        if (a.visivel == 0) tr.className = "oculta";
+
+                        let colunas = [a.cliente, "★".repeat(a.nota) + "☆".repeat(5 - a.nota), a.comentario,
+                                       a.visivel == 1 ? "Visível" : "Oculta"];
+                        for (let valor of colunas) {
+                            let td = document.createElement("td");
+                            td.textContent = valor;
+                            tr.appendChild(td);
+                        }
+
+                        let td = document.createElement("td");
+
+                        let botaoVisivel = document.createElement("button");
+                        botaoVisivel.textContent = a.visivel == 1 ? "Ocultar" : "Mostrar";
+                        botaoVisivel.onclick = function () { alterarVisibilidade(a.id, a.visivel == 1 ? 0 : 1); };
+                        td.appendChild(botaoVisivel);
+
+                        let botaoExcluir = document.createElement("button");
+                        botaoExcluir.textContent = "Excluir";
+                        botaoExcluir.onclick = function () { excluirAvaliacao(a.id); };
+                        td.appendChild(botaoExcluir);
+
+                        tr.appendChild(td);
+                        corpo.appendChild(tr);
+                    }
+                }
+            };
+
+            xmlhttp.open("GET", "api/ListarAvaliacoes.php");
+            xmlhttp.send();
+        }
+
+        function alterarVisibilidade(id, visivel) {
+            let dados = new FormData();
+            dados.append("id", id);
+            dados.append("visivel", visivel);
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarAvaliacoes();
+                }
+            };
+            xmlhttp.open("POST", "api/AlterarVisibilidade.php");
+            xmlhttp.send(dados);
+        }
+
+        function excluirAvaliacao(id) {
+            if (!confirm("Excluir esta avaliação?")) return;
+
+            let dados = new FormData();
+            dados.append("id", id);
+
+            let xmlhttp = new XMLHttpRequest();
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    mostrarMensagem(lerJSON(this.responseText));
+                    listarAvaliacoes();
+                }
+            };
+            xmlhttp.open("POST", "api/ExcluirAvaliacao.php");
+            xmlhttp.send(dados);
+        }
+
+        window.onload = listarAvaliacoes;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a></nav>
+
+    <h1>Moderar avaliações</h1>
+    <p>Avaliações ocultas não aparecem na página inicial do site.</p>
+
+    <p id="msg"></p>
+
+    <table>
+        <thead><tr><th>Cliente</th><th>Nota</th><th>Comentário</th><th>Situação</th><th>Ações</th></tr></thead>
+        <tbody id="corpoTabela"></tbody>
+    </table>
+</body>
+</html>

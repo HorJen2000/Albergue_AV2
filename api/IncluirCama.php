@@ -24,7 +24,7 @@ if (!in_array($situacao, ["Disponível", "Manutenção"])) {
     responder(["sucesso" => false, "mensagem" => "Situação inválida."]);
 }
 
-// 3. O quarto existe? (já pega a capacidade)
+// 3. O quarto existe?
 $stmt = preparar($conn, "SELECT nome, capacidade FROM quartos WHERE id = ?");
 $stmt->bind_param("i", $quartoId);
 $stmt->execute();
@@ -57,7 +57,6 @@ if ($stmt->num_rows > 0) {
 $stmt->close();
 
 // 6. Grava a cama E as características numa TRANSAÇÃO:
-//    ou grava tudo, ou não grava nada (não fica cama "pela metade")
 $conn->begin_transaction();
 
 try {

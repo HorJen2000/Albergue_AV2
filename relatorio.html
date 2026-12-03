@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório gerencial</title>
+    <link rel="stylesheet" href="css/estilo.css">
+    <script src="js/comum.js"></script>
+    <script>
+        // Cria uma linha de tabela com os valores
+        function linha(valores) {
+            let tr = document.createElement("tr");
+            for (let v of valores) {
+                let td = document.createElement("td");
+                td.textContent = v;
+                tr.appendChild(td);
+            }
+            return tr;
+        }
+
+        function carregarRelatorio() {
+            let xmlhttp = new XMLHttpRequest();
+
+            xmlhttp.onreadystatechange = function () {
+                if (this.readyState == 4 && this.status == 200) {
+                    let r = lerJSON(this.responseText);
+                    if (!r.sucesso) { mostrarMensagem(r); return; }
+
+                    let corpoMeses = document.getElementById("corpoMeses");
+                    corpoMeses.innerHTML = "";
+                    for (let m of r.meses) {
+                        let partes = m.mes.split("-");
+                        let variacao = m.variacao === null ? "-" : (m.variacao > 0 ? "+" : "") + m.variacao + "%";
+                        corpoMeses.appendChild(linha([partes[1] + "/" + partes[0], m.estadias, m.clientes,
+                                                      formatarDinheiro(m.faturamento), variacao]));
+                    }
+                    document.getElementById("projecao").textContent = formatarDinheiro(r.projecao);
+
+                    let corpoQuartos = document.getElementById("corpoQuartos");
+                    corpoQuartos.innerHTML = "";
+                    for (let q of r.quartos) {
+                        corpoQuartos.appendChild(linha([q.nome, q.capacidade + " camas", q.incidencia_solar, q.reservas]));
+                    }
+
+                    let a = r.avaliacoes;
+                    document.getElementById("resumoAvaliacoes").textContent =
+                        a.total + " avaliação(ões), nota média " + (a.media || "-") + ", " + a.ocultas + " oculta(s).";
+                }
+            };
+
+            xmlhttp.open("GET", "api/Relatorio.php");
+            xmlhttp.send();
+        }
+
+        window.onload = carregarRelatorio;
+    </script>
+</head>
+<body>
+    <nav><a href="index.html">← Menu</a> | <a href="moderarAvaliacoes.html">Avaliações</a></nav>
+
+    <h1>Relatório gerencial</h1>
+    <p id="msg"></p>
+
+    <h2>Por mês</h2>
+    <table>
+        <thead><tr><th>Mês</th><th>Estadias</th><th>Clientes</th><th>Faturamento</th><th>vs. mês anterior</th></tr></thead>
+        <tbody id="corpoMeses"></tbody>
+    </table>
+    <p>Projeção para o próximo mês (média dos últimos 3): <strong id="projecao"></strong></p>
+
+    <h2>Quartos mais reservados</h2>
+    <table>
+        <thead><tr><th>Quarto</th><th>Capacidade</th><th>Sol</th><th>Reservas</th></tr></thead>
+        <tbody id="corpoQuartos"></tbody>
+    </table>
+
+    <h2>Avaliações</h2>
+    <p id="resumoAvaliacoes"></p>
+</body>
+</html>
